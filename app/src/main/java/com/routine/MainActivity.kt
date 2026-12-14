@@ -10,9 +10,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -132,7 +130,16 @@ internal fun decode(raw: String): List<Step> = runCatching {
         steps.firstOrNull{it.id==completionId}?.let{step->CompletionDialog(step,{completionId=null}){updated->save(steps.map{if(it.id==updated.id)updated else it});completionId=null}}
         RoutineNavigation(controller,Modifier.fillMaxSize()){screen,planId->
             RoutinePage(page=screen,
-                title=when(screen){"chat"->chatPlanTitle(ai,steps);"settings"->"设置";"about"->"关于";"plan"->steps.firstOrNull{planKey(it)==planId}?.project?:"计划详情";else->"Routine"},
+                title=when(screen){
+                    "chat" -> chatPlanTitle(ai,steps)
+                    "settings" -> "设置"
+                    "reminderSettings" -> "任务提醒"
+                    "aiSettings" -> "AI 配置"
+                    "appearance" -> "外观"
+                    "about" -> "关于"
+                    "plan" -> steps.firstOrNull{planKey(it)==planId}?.project?:"计划详情"
+                    else -> "Routine"
+                },
                 onBack={controller.navigateUp()},
                 onAction={if(screen=="chat")clearingChat=true else if(screen=="board")controller.navigate("settings")},
                 onSelectPage={controller.openTopLevel(it)},
@@ -143,7 +150,10 @@ internal fun decode(raw: String): List<Step> = runCatching {
                     "chat" -> key(ai.activeChatId){AiChatContent(planner,steps,::applyAiCommands){next->save(planner.mergeConfirmed(steps,next));planner.markConfirmed()}}
                     "about" -> AboutPage()
                     "plan" -> PlanDetail(steps.filter{planKey(it)==planId},{completionId=it},::updateStep,{title,ddl->save(steps.map{if(planKey(it)==planId)it.copy(project=title,ddl=ddl,planId=planId,shortProject=if(title!=it.project)""else it.shortProject)else it})})
-                    "settings" -> Settings(theme,store::setTheme,planner,dynamicColor,store::setDynamicColor,{controller.navigate("about")})
+                    "settings" -> SettingsMenu(ai.model, theme, controller::navigate)
+                    "reminderSettings" -> SettingsContent { ReminderSettings() }
+                    "aiSettings" -> SettingsContent { AiSettings(planner) }
+                    "appearance" -> SettingsContent { AppearanceSettings(theme, store::setTheme, dynamicColor, store::setDynamicColor) }
                 }
             }
         }
@@ -158,10 +168,7 @@ internal fun decode(raw: String): List<Step> = runCatching {
     }
 }
 
-@Composable private fun Settings(theme: String, setTheme: (String) -> Unit, planner: PlannerState,dynamicColor: Boolean,setDynamicColor: (Boolean)->Unit,about:()->Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        ReminderSettings()
-        AiSettings(planner)
+@Composable private fun AppearanceSettings(theme: String, setTheme: (String) -> Unit, dynamicColor: Boolean, setDynamicColor: (Boolean) -> Unit) {
         SettingGroup("外观", MaterialSymbols.Settings) {
             Text("主题模式", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf("跟随系统", "浅色", "深色").forEach { label -> FilterChip(selected = theme == label, onClick = { setTheme(label) }, label = { Text(label) }) } }
@@ -170,8 +177,6 @@ internal fun decode(raw: String): List<Step> = runCatching {
                 Switch(checked=dynamicColor,onCheckedChange=setDynamicColor)
             }
         }
-        OutlinedCard(onClick=about,shape=RoundedCornerShape(24.dp),modifier=Modifier.fillMaxWidth()){Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.Info,null);Text("关于",Modifier.weight(1f).padding(start=12.dp));Text("0.16.3")}}
-    }
 }
 
 @Composable internal fun SettingGroup(title: String, icon: ImageVector, content: @Composable ColumnScope.() -> Unit) {

@@ -23,13 +23,24 @@ import androidx.compose.ui.unit.dp
     onSelectPage:(String)->Unit,onTitleClick:(()->Unit)?=null,actionEnabled:Boolean=true,
     content:@Composable ()->Unit){
     val hideNavigationForKeyboard=page=="chat"&&WindowInsets.isImeVisible
-    val boardScrollBehavior = if (page == "board") TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
+    val settingsPage = page in setOf("settings", "reminderSettings", "aiSettings", "appearance", "about")
+    val scrollBehavior = if (page == "board" || settingsPage) TopAppBarDefaults.exitUntilCollapsedScrollBehavior() else null
     val pageModifier = Modifier.imePadding()
     Scaffold(
-        modifier = if (boardScrollBehavior == null) pageModifier
-            else pageModifier.nestedScroll(boardScrollBehavior.nestedScrollConnection),
+        modifier = if (scrollBehavior == null) pageModifier
+            else pageModifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            if (boardScrollBehavior != null) {
+            if (settingsPage) {
+                MediumFlexibleTopAppBar(
+                    title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            } else if (page == "board") {
                 MediumTopAppBar(
                     title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     actions = {
@@ -37,7 +48,7 @@ import androidx.compose.ui.unit.dp
                             Icon(MaterialSymbols.Settings, "设置")
                         }
                     },
-                    scrollBehavior = boardScrollBehavior,
+                    scrollBehavior = scrollBehavior,
                 )
             } else TopAppBar(
                 title = {
@@ -56,7 +67,7 @@ import androidx.compose.ui.unit.dp
                     }
                 },
                 navigationIcon = {
-                    if (page in listOf("settings", "about", "plan")) {
+                    if (page == "plan") {
                         IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, "返回")
                         }
@@ -77,7 +88,7 @@ import androidx.compose.ui.unit.dp
         }}
     ){padding->
         Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),contentAlignment=Alignment.TopCenter){
-            Box(Modifier.widthIn(max=840.dp).fillMaxSize()){content()}
+            Box(Modifier.widthIn(max = if (settingsPage) 720.dp else 840.dp).fillMaxSize()){content()}
         }
     }
 }

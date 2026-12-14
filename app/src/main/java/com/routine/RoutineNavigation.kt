@@ -41,7 +41,7 @@ internal class RoutineNavigator(
     }
     fun navigate(path:String){
         if(path in setOf("board","chat")){openTopLevel(path);return}
-        require(path in setOf("settings","about")||path.startsWith("plan/"))
+        require(path in setOf("settings", "reminderSettings", "aiSettings", "appearance", "about")||path.startsWith("plan/"))
         if((backStack.last() as RoutineRoute).path!=path)backStack.add(RoutineRoute(path))
     }
     fun openPlan(id:String){navigate("plan/${Uri.encode(id)}")}

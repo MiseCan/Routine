@@ -50,7 +50,8 @@ class PageNavigationTest {
         }}
         ui.waitForIdle()
     }
-    private fun x(text:String)=try{ui.onNodeWithText(text,useUnmergedTree=true).fetchSemanticsNode().positionInRoot.x}catch(error:AssertionError){throw AssertionError("$text: ${ui.onRoot(useUnmergedTree=true).printToString()}",error)}
+    // The app bar exposes only its currently visible title in the merged semantics tree.
+    private fun x(text:String)=try{ui.onNodeWithText(text).fetchSemanticsNode().positionInRoot.x}catch(error:AssertionError){throw AssertionError("$text: ${ui.onRoot().printToString()}",error)}
     private fun changeWhileClockPaused(action:()->Unit){
         ui.runOnIdle(action)
         // Miuix observes SnapshotStateList; deliver its queued snapshot notification before
